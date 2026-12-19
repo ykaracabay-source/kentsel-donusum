@@ -12131,3 +12131,330 @@ YETKİ VEREN MALİK (Ad Soyad - T.C. No - İmza)`
     }, 780);
   });
 })();
+// 33. İKİ KATEGORİLİ SINAV MERKEZİ KÖPRÜSÜ VE OTOMATİK "sinav_6306_bankasi.js" MODÜL YÜKLEYİCİSİ
+(function initTwoCategoryExamBridgeAnd6306Loader() {
+  const ACTIVE_CAT_KEY = 'kd_active_exam_main_category_v1';
+  const B6306_STORAGE_KEY = 'kd_6306_ozel_soru_bankasi_v1';
+
+  // 1. sinav_6306_bankasi.js DOSYASINI HTML'E DOKUNMADAN OTOMATİK YÜKLE (file:/// ve GitHub Pages uyumlu)
+  function loadExternal6306BankScript() {
+    if (document.getElementById('kdExternal6306BankScript')) return;
+    const sc = document.createElement('script');
+    sc.id = 'kdExternal6306BankScript';
+    sc.src = 'sinav_6306_bankasi.js';
+    sc.async = false;
+    sc.onload = () => {
+      if (typeof window.kdMount6306BankIfReady === 'function') {
+        window.kdMount6306BankIfReady();
+      }
+      refreshCombinedExamBadges();
+    };
+    (document.head || document.documentElement).appendChild(sc);
+  }
+
+  // 2. SINAV MERKEZİ ÜST KATEGORİ SEÇİCİ STİLLERİ
+  function injectCategorySwitcherStyles() {
+    if (document.getElementById('kdExamCatSwitcherStyles')) return;
+    const st = document.createElement('style');
+    st.id = 'kdExamCatSwitcherStyles';
+    st.textContent = `
+      .kd-exam-cat-switcher {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        background: #020617;
+        border: 2px solid #334155;
+        border-radius: 13px;
+        padding: 10px;
+        margin-top: 22px;
+        margin-bottom: -14px;
+        box-shadow: 0 8px 22px rgba(15, 23, 42, 0.2);
+      }
+      @media (max-width: 760px) {
+        .kd-exam-cat-switcher { grid-template-columns: 1fr; }
+      }
+      .kd-exam-cat-main-btn {
+        padding: 12px 14px;
+        border-radius: 10px;
+        border: 2px solid #475569;
+        background: #1e293b;
+        color: #cbd5e1;
+        cursor: pointer;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        transition: all 0.18s ease;
+      }
+      .kd-exam-cat-main-btn:hover {
+        border-color: #94a3b8;
+        color: #ffffff;
+        transform: translateY(-1px);
+      }
+      .kd-exam-cat-main-btn.active-genel {
+        background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+        color: #ffffff;
+        border-color: #fef08a;
+        box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+      }
+      .kd-exam-cat-main-btn.active-6306 {
+        background: linear-gradient(135deg, #059669 0%, #064e3b 100%);
+        color: #ffffff;
+        border-color: #6ee7b7;
+        box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35);
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  // 3. CİLT 4 SINAV MERKEZİNDE 2 ANA KATEGORİ SEKMESİNİ KUR
+  window.kdSwitchMainExamCategory = function(catName) {
+    const mode = catName === 'b6306' ? 'b6306' : 'genel';
+    localStorage.setItem(ACTIVE_CAT_KEY, mode);
+
+    const mountGenel = document.getElementById('kdExamTabletMount');
+    const mount6306 = document.getElementById('kdExam6306BankMount');
+    const btnGenel = document.getElementById('kdMainCatBtnGenel');
+    const btn6306 = document.getElementById('kdMainCatBtn6306');
+
+    if (mountGenel) mountGenel.style.display = (mode === 'genel') ? 'block' : 'none';
+    if (mount6306) mount6306.style.display = (mode === 'b6306') ? 'block' : 'none';
+
+    if (btnGenel) btnGenel.className = 'kd-exam-cat-main-btn' + (mode === 'genel' ? ' active-genel' : '');
+    if (btn6306) btn6306.className = 'kd-exam-cat-main-btn' + (mode === 'b6306' ? ' active-6306' : '');
+
+    if (mode === 'b6306' && typeof window.kdRender6306BankCenter === 'function') {
+      window.kdRender6306BankCenter();
+    }
+    refreshCombinedExamBadges();
+  };
+
+  function setupTwoCategoryExamContainers() {
+    const examSec = document.getElementById('bolum-7-sinav-merkezi');
+    const mountGenel = document.getElementById('kdExamTabletMount');
+    if (!examSec || !mountGenel) return false;
+
+    if (!document.getElementById('kdExamCategorySwitcherBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'kdExamCategorySwitcherBar';
+      bar.className = 'kd-exam-cat-switcher';
+      bar.innerHTML = `
+        <button type="button" id="kdMainCatBtnGenel" class="kd-exam-cat-main-btn active-genel" onclick="kdSwitchMainExamCategory('genel')">
+          <div>
+            <div style="font-size:0.7rem; font-weight:900; opacity:0.9; text-transform:uppercase;">1. Soru Bankası • İmar, Rapor, Kesit &amp; Uygulama</div>
+            <div style="font-size:0.92rem; font-weight:900; margin-top:2px;">🏗️ Genel Uzmanlık &amp; İmar Uygulama Sınavları</div>
+          </div>
+          <span style="background:rgba(15,23,42,0.35); padding:4px 10px; border-radius:99px; font-size:0.74rem; font-weight:900; white-space:nowrap;">170 Soru • 5 Tablet</span>
+        </button>
+
+        <button type="button" id="kdMainCatBtn6306" class="kd-exam-cat-main-btn" onclick="kdSwitchMainExamCategory('b6306')">
+          <div>
+            <div style="font-size:0.7rem; font-weight:900; opacity:0.9; text-transform:uppercase;">2. Soru Bankası • Çıkmış Sorular &amp; 6306 Kanun</div>
+            <div style="font-size:0.92rem; font-weight:900; margin-top:2px;">⚖️ 6306 Sayılı Kanun &amp; Çıkmış Sorular Özel Bankası</div>
+          </div>
+          <span id="kd6306TotalCountPill" style="background:rgba(15,23,42,0.35); padding:4px 10px; border-radius:99px; font-size:0.74rem; font-weight:900; white-space:nowrap;">120 Soru • 4 Tablet</span>
+        </button>
+      `;
+      examSec.insertBefore(bar, mountGenel);
+    }
+
+    if (!document.getElementById('kdExam6306BankMount')) {
+      const m6306 = document.createElement('div');
+      m6306.id = 'kdExam6306BankMount';
+      m6306.style.display = 'none';
+      m6306.innerHTML = `<div class="kd-exam-shell" style="margin-top:24px;"><p style="margin:0; color:#fde047; font-weight:700;">⏳ 6306 Özel Soru Bankası modülü (sinav_6306_bankasi.js) yükleniyor...</p></div>`;
+      examSec.appendChild(m6306);
+    }
+
+    const savedCat = localStorage.getItem(ACTIVE_CAT_KEY) || 'genel';
+    window.kdSwitchMainExamCategory(savedCat);
+    return true;
+  }
+
+  // 4. ANA MERKEZ VE ÜST BAR "SINAV MERKEZİ" ROZETLERİNİ SON ÇALIŞILAN BANKAYA GÖRE GÜNCELLE
+  function refreshCombinedExamBadges() {
+    const activeCat = localStorage.getItem(ACTIVE_CAT_KEY) || 'genel';
+    if (activeCat !== 'b6306') return;
+
+    let parsed = null;
+    try { parsed = JSON.parse(localStorage.getItem(B6306_STORAGE_KEY) || 'null'); } catch (e) {}
+    if (!parsed || !parsed.sessions) return;
+
+    const tabNames = {
+      cikmis40: 'Çıkmış Sınav Soruları',
+      kanun1: '6306 Kanun Bölüm 1',
+      kanun2: '6306 Kanun Bölüm 2',
+      karma40: '6306 Karma Deneme'
+    };
+    const tabId = parsed.activeTab || 'cikmis40';
+    const sess = parsed.sessions[tabId];
+    if (!sess || (!sess.started && Object.keys(sess.answers || {}).length === 0)) return;
+
+    const qNum = Math.min(40, Math.max(1, (sess.currentIdx || 0) + 1));
+    const ansCount = Object.keys(sess.answers || {}).length;
+
+    const topBtn = document.getElementById('kdTopExamQuickBtn');
+    if (topBtn) {
+      topBtn.innerHTML = `🎓 6306 (${qNum}/40)`;
+      topBtn.title = `6306 Özel Bankası • ${tabNames[tabId] || tabId} • Soru ${qNum}/40`;
+    }
+
+    const heroBtn = document.getElementById('kdHeroMasterExamBtn');
+    if (heroBtn) {
+      const subEl = heroBtn.querySelector('.kd-hero-cmd-sub');
+      const badgeEl = heroBtn.querySelector('.kd-hero-exam-badge');
+      if (subEl) subEl.textContent = `6306 Özel Bankası (${tabNames[tabId] || tabId}) • Yanıtlanan: ${ansCount} / 40 Soru • Kaldığınız yerden devam edin`;
+      if (badgeEl) badgeEl.textContent = `▶️ Kaldığım 6306 Sorusuna Git (Soru ${qNum} / 40) ➔`;
+    }
+  }
+
+  window.kdRefreshCombinedExamBadges = refreshCombinedExamBadges;
+
+  loadExternal6306BankScript();
+
+  window.addEventListener('DOMContentLoaded', () => {
+    injectCategorySwitcherStyles();
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const ok = setupTwoCategoryExamContainers();
+      if (ok || tries >= 25) {
+        clearInterval(timer);
+        if (typeof window.kdMount6306BankIfReady === 'function') {
+          window.kdMount6306BankIfReady();
+        }
+        setTimeout(refreshCombinedExamBadges, 120);
+      }
+    }, 120);
+  });
+})();
+// 33-EK: ÜST BAR KILAVUZ TEK SATIR HİZALAMASI VE TAM DOSYA YOLU TEŞHİS YAMASI
+(function fixTopBarAndDiagnose6306FilePath() {
+  const st = document.createElement('style');
+  st.textContent = `
+    body:not(.split-open) #kdSplitMoreBtn,
+    body:not(.split-open) .kd-split-more-btn {
+      display: none !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  function showPathDiagnosticIfMissing() {
+    if (window.KD_6306_BANK_REGISTRY) return; // Dosya başarıyla yüklendiyse çık
+    const m = document.getElementById('kdExam6306BankMount');
+    if (!m) return;
+    const baseFolder = decodeURIComponent(window.location.href.split('#')[0].replace(/[^/]*$/, ''));
+    m.innerHTML = `<div class="kd-exam-shell" style="margin-top:24px; border-color:#ef4444;">
+      <h3 style="color:#fca5a5; margin:0 0 8px 0;">⚠️ "sinav_6306_bankasi.js" Okunamadı veya Bulunamadı</h3>
+      <p style="margin:0 0 8px 0; font-size:0.85rem; color:#e2e8f0; line-height:1.55;">
+        Tarayıcı dosyayı şu tam konumda arıyor:<br>
+        <code style="display:block; margin-top:5px; padding:7px 10px; background:#020617; color:#fde047; border-radius:6px; word-break:break-all;">${baseFolder}sinav_6306_bankasi.js</code>
+      </p>
+      <div style="font-size:0.81rem; color:#cbd5e1; line-height:1.5;">
+        • Dosyanın yukarıdaki klasörde bulunduğunu, adında Türkçe <b>"ı"</b> harfi olmadığını (<b>sinav_6306_bankasi.js</b>) ve VS Code ile düz metin (<b>.js</b>) olarak kaydedildiğini kontrol edip sayfayı yenileyin.
+      </div>
+    </div>`;
+  }
+
+  const sc = document.getElementById('kdExternal6306BankScript');
+  if (sc) sc.onerror = showPathDiagnosticIfMissing;
+  setTimeout(showPathDiagnosticIfMissing, 1200);
+})();
+// 34. ÜST BAR "🎓 SINAV MERKEZİ" SABİT BAŞLIK DÜZENLEMESİ VE SON KALINAN BANKAYA AKILLI YÖNLENDİRME
+(function unifyTopExamCenterButtonLabel() {
+  const ACTIVE_CAT_KEY = 'kd_active_exam_main_category_v1';
+  const B6306_STORAGE_KEY = 'kd_6306_ozel_soru_bankasi_v1';
+
+  function applyCleanExamCenterLabel() {
+    // 1) Üst bardaki yeşil butonu sabit "🎓 Sınav Merkezi" yap
+    const topBtn = document.getElementById('kdTopExamQuickBtn');
+    if (topBtn) {
+      topBtn.innerHTML = '🎓 Sınav Merkezi';
+    }
+
+    // 2) Ana Merkez üst rozetini güncelle
+    const heroTopBtn = document.getElementById('heroTopExamCenterBtn');
+    if (heroTopBtn) {
+      heroTopBtn.innerHTML = '🎓 Sınav Merkezi (290 Soru)';
+    }
+
+    // 3) Sol fihristteki Modül 4.6 başlığını toplam 290 soru / 9 tablet olarak eşitle
+    const fihristExamLink = document.querySelector('#fihristList a[href*="bolum-7-sinav-merkezi"]');
+    if (fihristExamLink) {
+      fihristExamLink.innerHTML = '🎓 MODÜL 4.6: Uzmanlık Sınav Merkezi (290 Soru • 9 Tablet)';
+    }
+  }
+
+  // Soru işaretlendiğinde buton yazısının tekrar "6306 (1/40)" şekline dönmesini engelle
+  const prevRefresh = window.kdRefreshCombinedExamBadges;
+  window.kdRefreshCombinedExamBadges = function() {
+    if (typeof prevRefresh === 'function') prevRefresh.apply(this, arguments);
+    applyCleanExamCenterLabel();
+  };
+
+  // "🎓 Sınav Merkezi" butonuna basıldığında en son çalışılan soru bankasındaki (Genel veya 6306) kalınan soruya götür
+  const prevGoLast = window.kdGoToExamCenterLastQuestion;
+  window.kdGoToExamCenterLastQuestion = function(ev) {
+    const activeCat = localStorage.getItem(ACTIVE_CAT_KEY) || 'genel';
+    if (activeCat === 'b6306') {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      try {
+        const raw = JSON.parse(localStorage.getItem(B6306_STORAGE_KEY) || '{}');
+        const tabId = raw.activeTab || 'cikmis40';
+        raw.activeTab = tabId;
+        raw.sessions = raw.sessions || {};
+        raw.sessions[tabId] = raw.sessions[tabId] || { started: true, currentIdx: 0, answers: {} };
+        raw.sessions[tabId].started = true;
+        localStorage.setItem(B6306_STORAGE_KEY, JSON.stringify(raw));
+      } catch (e) {}
+
+      const activeCilt = document.body.getAttribute('data-cilt') || '1';
+      if (activeCilt === '4' && document.getElementById('kdExam6306BankMount')) {
+        if (typeof window.kdSwitchMainExamCategory === 'function') {
+          window.kdSwitchMainExamCategory('b6306');
+        }
+        if (typeof window.kd6306ToggleReport === 'function') {
+          window.kd6306ToggleReport(false);
+        }
+        setTimeout(() => {
+          const target = document.getElementById('kd6306ActiveQCard') || document.getElementById('kdExam6306BankMount');
+          const topNav = document.querySelector('.top-nav');
+          const navH = topNav ? topNav.getBoundingClientRect().height : 84;
+          if (target) {
+            const y = Math.max(0, window.pageYOffset + target.getBoundingClientRect().top - navH - 10);
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        }, 60);
+      } else {
+        sessionStorage.setItem('kd_focus_6306_last_question', '1');
+        window.location.href = 'cilt4.html#bolum-7-sinav-merkezi';
+      }
+      return;
+    }
+    if (typeof prevGoLast === 'function') prevGoLast.apply(this, arguments);
+  };
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      applyCleanExamCenterLabel();
+      if ((document.body.getAttribute('data-cilt') || '1') === '4' && sessionStorage.getItem('kd_focus_6306_last_question') === '1') {
+        sessionStorage.removeItem('kd_focus_6306_last_question');
+        if (typeof window.kdSwitchMainExamCategory === 'function') {
+          window.kdSwitchMainExamCategory('b6306');
+        }
+        setTimeout(() => {
+          const target = document.getElementById('kd6306ActiveQCard') || document.getElementById('kdExam6306BankMount');
+          const topNav = document.querySelector('.top-nav');
+          const navH = topNav ? topNav.getBoundingClientRect().height : 84;
+          if (target) {
+            const y = Math.max(0, window.pageYOffset + target.getBoundingClientRect().top - navH - 10);
+            window.scrollTo({ top: y, behavior: 'smooth' });
+          }
+        }, 220);
+      }
+    }, 860);
+  });
+
+  window.addEventListener('pageshow', () => setTimeout(applyCleanExamCenterLabel, 160));
+})();
